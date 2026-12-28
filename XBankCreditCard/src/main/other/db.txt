@@ -9,3 +9,34 @@ CREATE TABLE users(
 INSERT INTO users(name, first_name, last_name, email, address)
 VALUES
 ('ryanhan', 'Rui', 'Han', 'im.ryanhan@gmail.com', '20 OShea Cres');
+
+
+
+
+
+
+[{
+  "name" : "ryanhan",
+  "first_name" : "Rui",
+  "last_name" :  "Han",
+  "email" : "im.ryanhan@gmail.com",
+  "home_address" : "20 OShea Cres"
+}
+
+,{
+  "name" : "qiuming",
+  "first_name" : "qiu",
+  "last_name" :  "ming",
+  "email" : "hanqiuming@gmail.com",
+  "home_address" : "20 OSheaCres"
+}
+
+,{
+  "name" : "abc",
+  "first_name" : "abc",
+  "last_name" :  "Zhou",
+  "email" : "im.mayzhou@gmail.com",
+  "home_address" : "null"
+}
+
+]
