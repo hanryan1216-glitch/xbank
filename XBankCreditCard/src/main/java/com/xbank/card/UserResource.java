@@ -2,6 +2,7 @@ package com.xbank.card;
 
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 
 import java.sql.*;
 import java.util.List;
@@ -13,8 +14,7 @@ public class UserResource {
 
     @GET
     @Path("/{id}")
-    @Produces(MediaType.APPLICATION_JSON)
-    public String getUser(@PathParam("id") String id) throws SQLException {
+    public Response getUser(@PathParam("id") String id) throws SQLException {
         String get = String.format("""
                 SELECT * FROM users 
                 WHERE name = '%s'
@@ -24,12 +24,12 @@ public class UserResource {
         JDBCQuery query = new JDBCQuery();
         List<Map<String, Object>> users = query.query(get, list);
         if(users.isEmpty()){
-            throw new NotFoundException("user not found");
+            return Response.status(404).entity("user not found").build();
         }
 
         Map<String, Object> user = users.getFirst();
 
-        return String.format( """
+        String toReturn = String.format( """
                 {
                   "name" : "%s",
                   "first_name" : "%s",
@@ -38,5 +38,8 @@ public class UserResource {
                   "address" : "%s"
                 }
                 """, user.get("name"), user.get("first_name"), user.get("last_name"), user.get("email"), user.get("address"));
+
+        return Response.status(200).entity(toReturn).type(MediaType.APPLICATION_JSON).build();
+
     }
 }
