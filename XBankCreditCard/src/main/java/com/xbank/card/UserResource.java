@@ -1,9 +1,6 @@
 package com.xbank.card;
 
-import jakarta.ws.rs.GET;
-import jakarta.ws.rs.Path;
-import jakarta.ws.rs.PathParam;
-import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 
 import java.sql.*;
@@ -26,6 +23,10 @@ public class UserResource {
         List<String> list = List.of("name", "first_name", "last_name", "email", "address");
         JDBCQuery query = new JDBCQuery();
         List<Map<String, Object>> users = query.query(get, list);
+        if(users.isEmpty()){
+            throw new NotFoundException("user not found");
+        }
+
         Map<String, Object> user = users.getFirst();
 
         return String.format( """
