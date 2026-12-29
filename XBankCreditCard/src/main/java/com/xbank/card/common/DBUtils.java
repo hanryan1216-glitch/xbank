@@ -1,5 +1,6 @@
-package com.xbank.card;
-import com.xbank.card.common.Constants;
+package com.xbank.card.common;
+
+import com.xbank.card.UserResource;
 
 import java.sql.*;
 import java.util.ArrayList;
@@ -7,9 +8,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class JDBCQuery {
-
-    public List<Map<String, Object>> query(String querySQL, List<String> columns) {
+public class DBUtils {
+    public static List<Map<String, Object>> query(String querySQL, List<String> columns) {
 
         String url = Constants.JDBC_URL;
         String user = Constants.JDBC_USER;
@@ -77,5 +77,55 @@ public class JDBCQuery {
         }
     }
 
+    public static Map<String, Object> getItemInDB(String name, String db, List<String> USER_COLS) {
 
+        String get = String.format("""
+                SELECT * FROM %s
+                WHERE name = '%s'
+                """, db, name);
+
+        List<Map<String, Object>> users = query(get, USER_COLS);
+        if (users.isEmpty()) {
+            return null;
+        }
+        return users.getFirst();
+    }
+
+    public static void runSQL(String post, List<String> insertVal) {
+        Connection con = null;
+        PreparedStatement stmt = null;
+        try {
+            Class.forName("org.postgresql.Driver");
+
+            con = DriverManager.getConnection(Constants.JDBC_URL, Constants.JDBC_USER, Constants.JDBC_PASS);
+            stmt = con.prepareStatement(post);
+
+            for(int i = 0; i < insertVal.size(); ++i){
+                stmt.setString(i, insertVal.get(i));
+            }
+
+            stmt.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        } catch (ClassNotFoundException e) {
+            throw new RuntimeException(e);
+        } finally {
+            if (stmt != null) {
+                try {
+                    stmt.close();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+
+            }
+
+            if (con != null) {
+                try {
+                    con.close();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+    }
 }
