@@ -114,6 +114,57 @@ public class UserResource {
         return Response.status(200).entity(JSONUtils.getJsonString(user)).type(MediaType.APPLICATION_JSON).build();
     }
 
+
+    @DELETE
+    @Path("/{id}")
+    public Response deleteUser(@PathParam("id") String id) throws SQLException {
+        Map<String, Object> user = getUserInDB(id);
+        if (user == null) {
+            return Response.status(404).entity("user not found").build();
+        }
+
+        String post = """
+                DELETE FROM users
+                    WHERE name = ?
+                """;
+
+        Connection con = null;
+        PreparedStatement stmt = null;
+        try {
+            Class.forName("org.postgresql.Driver");
+
+            con = DriverManager.getConnection(Constants.JDBC_URL, Constants.JDBC_USER, Constants.JDBC_PASS);
+            stmt = con.prepareStatement(post);
+
+            stmt.setString(1, id);
+            stmt.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        } catch (ClassNotFoundException e) {
+            throw new RuntimeException(e);
+        } finally {
+            if (stmt != null) {
+                try {
+                    stmt.close();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+
+            }
+
+            if (con != null) {
+                try {
+                    con.close();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+        return Response.status(200).entity("success").type(MediaType.APPLICATION_JSON).build();
+    }
+
+
+
     private Map<String, Object> getUserInDB(String name) {
         String get = String.format("""
                 SELECT * FROM users 
