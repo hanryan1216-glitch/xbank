@@ -1,4 +1,6 @@
 package com.xbank.card;
+import com.xbank.card.common.Constants;
+
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,9 +11,9 @@ public class JDBCQuery {
 
     public List<Map<String, Object>> query(String querySQL, List<String> columns) {
 
-        String url = "jdbc:postgresql://localhost:5432/xbank";
-        String user = "ryanhanrui";
-        String password = "hanrui123";
+        String url = Constants.JDBC_URL;
+        String user = Constants.JDBC_USER;
+        String password = Constants.JDBC_PASS;
 
 
         Connection con = null;
