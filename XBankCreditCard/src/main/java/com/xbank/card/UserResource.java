@@ -1,6 +1,7 @@
 package com.xbank.card;
 
 import com.xbank.card.common.Constants;
+import com.xbank.card.common.JSONUtils;
 import jakarta.json.Json;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonReader;
@@ -13,7 +14,6 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -29,18 +29,9 @@ public class UserResource {
 
         JDBCQuery query = new JDBCQuery();
         List<Map<String, Object>> users = query.query(get, USER_COLS);
-        StringBuilder toReturn = new StringBuilder().append("[");
-        for (int i = 0; i < users.size(); ++i) {
-            Map<String, Object> user = users.get(i);
-            if (i != 0) {
-                toReturn.append(",");
-            }
-            toReturn.append(getUserString(user));
-        }
-        toReturn.append("]");
-        return Response.status(200).entity(toReturn.toString()).build();
+
+        return Response.status(200).entity(JSONUtils.getJsonString(users)).build();
     }
-    
 
     @POST
     @Produces(MediaType.APPLICATION_JSON)
@@ -48,20 +39,20 @@ public class UserResource {
         JsonReader reader = Json.createReader(new StringReader(body));
         JsonObject jsonObject = reader.readObject();
 
-        String username = getStringValue(jsonObject, "name");
-        if(username == null) return Response.status(400).entity("no name").build();
+        String username = JSONUtils.getStringValue(jsonObject, "name");
+        if (username == null) return Response.status(400).entity("no name").build();
 
-        String firstName = getStringValue(jsonObject, "first_name");
-        if(firstName == null) return Response.status(400).entity("no name").build();
+        String firstName = JSONUtils.getStringValue(jsonObject, "first_name");
+        if (firstName == null) return Response.status(400).entity("no name").build();
 
-        String lastName = getStringValue(jsonObject, "last_name");
-        if(lastName == null) return Response.status(400).entity("no name").build();
+        String lastName = JSONUtils.getStringValue(jsonObject, "last_name");
+        if (lastName == null) return Response.status(400).entity("no name").build();
 
-        String email = getStringValue(jsonObject,"email");
-        String address = getStringValue(jsonObject,"address");
+        String email = JSONUtils.getStringValue(jsonObject, "email");
+        String address = JSONUtils.getStringValue(jsonObject, "address");
 
         Map<String, Object> userObj = getUserInDB(username);
-        if(userObj != null){
+        if (userObj != null) {
             return Response.status(400).entity("user exist").build();
         }
         String post = """
@@ -106,29 +97,9 @@ public class UserResource {
                     e.printStackTrace();
                 }
             }
-
-
         }
 
         return Response.status(201).entity("SUCESSFUL").build();
-    }
-
-    private static String getStringValue(JsonObject jsonObject, String name) {
-        boolean hasKey = jsonObject.containsKey(name);
-
-        if(!hasKey){
-            return null;
-        }
-
-        if(jsonObject.isNull(name)  ){
-            return null;
-        }
-        String val = jsonObject.getString(name);
-        if(val == null || val.isEmpty()){
-            return null;
-        }
-
-        return val;
     }
 
 
@@ -140,7 +111,7 @@ public class UserResource {
             return Response.status(404).entity("user not found").build();
         }
 
-        return Response.status(200).entity(getUserString(user)).type(MediaType.APPLICATION_JSON).build();
+        return Response.status(200).entity(JSONUtils.getJsonString(user)).type(MediaType.APPLICATION_JSON).build();
     }
 
     private Map<String, Object> getUserInDB(String name) {
@@ -155,24 +126,6 @@ public class UserResource {
             return null;
         }
         return users.getFirst();
-    }
-
-
-    private String getUserString(Map<String, Object> user) {
-        return String.format("""
-                        {
-                          "name" : "%s",
-                          "first_name" : "%s",
-                          "last_name" :  "%s",
-                          "email" : "%s",
-                          "home_address" : "%s"
-                        }
-                        
-                        """, user.get("name"),
-                user.get("first_name"),
-                user.get("last_name"),
-                user.get("email"),
-                user.get("address"));
     }
 
 }
