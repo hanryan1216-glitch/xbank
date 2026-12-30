@@ -77,19 +77,74 @@ public class DBUtils {
         }
     }
 
-    public static Map<String, Object> getItemInDB(String db,List<String> USER_COLS, String colName, String name) {
+//    public static Map<String, Object> getItemInDB(String db,List<String> USER_COLS, String colName, String name) {
+//
+//        String get = String.format("""
+//                SELECT * FROM %s
+//                WHERE %s = '%s'
+//                """, db, colName, name);
+//
+//        List<Map<String, Object>> users = query(get, USER_COLS);
+//        if (users.isEmpty()) {
+//            return null;
+//        }
+//        return users.getFirst();
+//    }
+
+    public static Map<String, Object> getItemInDB(String db,List<String> USER_COLS, String colName, Object name) {
 
         String get = String.format("""
                 SELECT * FROM %s
-                WHERE %s = '%s'
-                """, db, colName, name);
+                WHERE %s = ?
+                """, db, colName);
 
-        List<Map<String, Object>> users = query(get, USER_COLS);
-        if (users.isEmpty()) {
-            return null;
-        }
-        return users.getFirst();
+
+
+            Connection con = null;
+            PreparedStatement stmt = null;
+            try {
+                Class.forName("org.postgresql.Driver");
+
+                con = DriverManager.getConnection(Constants.JDBC_URL, Constants.JDBC_USER, Constants.JDBC_PASS);
+                stmt = con.prepareStatement(get);
+                stmt.setObject(1, name);
+                ResultSet rs = stmt.executeQuery();
+
+                if(!rs.next()) return null;
+                Map<String, Object> map = new HashMap<>();
+
+                for(String column: USER_COLS) {
+                    map.put(column, rs.getObject(column));
+                }
+                return map;
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            } catch (ClassNotFoundException e) {
+                throw new RuntimeException(e);
+            } finally {
+                if (stmt != null) {
+                    try {
+                        stmt.close();
+                    } catch (SQLException e) {
+                        e.printStackTrace();
+                    }
+
+                }
+
+                if (con != null) {
+                    try {
+                        con.close();
+                    } catch (SQLException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+
+
     }
+
+
+
 
     public static void runSQL(String post, List<Object> insertVal) {
         Connection con = null;

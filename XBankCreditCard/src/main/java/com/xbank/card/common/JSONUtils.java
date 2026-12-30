@@ -1,6 +1,7 @@
 package com.xbank.card.common;
 
 import jakarta.json.JsonObject;
+import jakarta.json.JsonValue;
 import jakarta.json.bind.Jsonb;
 import jakarta.json.bind.JsonbBuilder;
 
@@ -34,6 +35,25 @@ public class JSONUtils {
 
         return val;
     }
+
+    public static Object getValue(JsonObject jsonObject, String name) {
+        boolean hasKey = jsonObject.containsKey(name);
+
+        if (!hasKey) {
+            return null;
+        }
+
+        if (jsonObject.isNull(name)) {
+            return null;
+        }
+        Map<String, Object> map = jsonToMap(jsonObject.toString());
+
+        if (map == null || map.isEmpty()) {
+            return null;
+        }
+        return map.get(name);
+    }
+
 
     public static Map<String, Object> jsonToMap(String json) {
         try (Jsonb jsonb = JsonbBuilder.create()) {
