@@ -39,18 +39,18 @@ public class UserResource {
         JsonReader reader = Json.createReader(new StringReader(body));
         JsonObject jsonObject = reader.readObject();
 
-        String username = JSONUtils.getStringValue(jsonObject, "name");
+        String username = JSONUtils.getValue(jsonObject, "name");
         if (username == null) return Response.status(400).entity("no name").build();
 
-        String firstName = JSONUtils.getStringValue(jsonObject, "first_name");
+        String firstName = JSONUtils.getValue(jsonObject, "first_name");
         if (firstName == null) return Response.status(400).entity("no name").build();
 
-        String lastName = JSONUtils.getStringValue(jsonObject, "last_name");
+        String lastName = JSONUtils.getValue(jsonObject, "last_name");
         if (lastName == null) return Response.status(400).entity("no name").build();
 
-        String email = JSONUtils.getStringValue(jsonObject, "email");
+        String email = JSONUtils.getValue(jsonObject, "email");
         if(email == null) email = "";
-        String address = JSONUtils.getStringValue(jsonObject, "address");
+        String address = JSONUtils.getValue(jsonObject, "address");
         if(address == null) address = "";
 
         Map<String, Object> userObj = DBUtils.getItemInDB("users", USER_COLS, "name", "users");

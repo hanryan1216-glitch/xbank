@@ -1,6 +1,8 @@
 package com.xbank.card.common;
 
+import jakarta.json.JsonNumber;
 import jakarta.json.JsonObject;
+import jakarta.json.JsonString;
 import jakarta.json.JsonValue;
 import jakarta.json.bind.Jsonb;
 import jakarta.json.bind.JsonbBuilder;
@@ -17,26 +19,12 @@ public class JSONUtils {
         }
     }
 
-    //get the "name" from the jsonobject
-    public static String getStringValue(JsonObject jsonObject, String name) {
-        boolean hasKey = jsonObject.containsKey(name);
-
-        if (!hasKey) {
-            return null;
-        }
-
-        if (jsonObject.isNull(name)) {
-            return null;
-        }
-        String val = jsonObject.getString(name);
-        if (val == null || val.isEmpty()) {
-            return null;
-        }
-
-        return val;
+    public static <T extends Object> T getValue(JsonObject jsonObject, String name) {
+        return (T)getObjectValue(jsonObject, name);
     }
 
-    public static Object getValue(JsonObject jsonObject, String name) {
+    public static Object getObjectValue(JsonObject jsonObject, String name) {
+        Object retval = null;
         boolean hasKey = jsonObject.containsKey(name);
 
         if (!hasKey) {
@@ -46,12 +34,24 @@ public class JSONUtils {
         if (jsonObject.isNull(name)) {
             return null;
         }
-        Map<String, Object> map = jsonToMap(jsonObject.toString());
 
-        if (map == null || map.isEmpty()) {
-            return null;
+        JsonValue val = jsonObject.get(name);
+        JsonValue.ValueType valType = val.getValueType();
+        switch(valType) {
+            case NUMBER:
+                JsonNumber num = (JsonNumber)val;
+                if (num.isIntegral()) {
+                    retval = num.longValue();
+                } else {
+                    retval = num.bigDecimalValue();
+                }
+                break;
+            case STRING:
+                retval = ((JsonString)val).getString();
+                break;
         }
-        return map.get(name);
+
+        return retval;
     }
 
 

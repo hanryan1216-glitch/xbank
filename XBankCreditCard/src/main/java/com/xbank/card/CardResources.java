@@ -10,6 +10,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.io.StringReader;
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
@@ -44,19 +45,16 @@ public class CardResources {
         JsonReader reader = Json.createReader(new StringReader(body));
         JsonObject jsonObject = reader.readObject();
 
-        Object cardNumRaw = JSONUtils.getValue(jsonObject, "cardnum");
-        Long cardNum = (cardNumRaw instanceof Number) ? ((Number) cardNumRaw).longValue() : null;
+        Long cardNum = JSONUtils.getValue(jsonObject, "cardnum");
         if (cardNum == null) return Response.status(400).entity("no cardnum").build();
 
-        String ownerName = JSONUtils.getStringValue(jsonObject, "ownername");
+        String ownerName = JSONUtils.getValue(jsonObject, "ownername");
         if (ownerName == null) return Response.status(400).entity("no ownername").build();
 
-        Object creditLimitRaw = JSONUtils.getValue(jsonObject, "creditlimit");
-        Double creditLimit = (creditLimitRaw instanceof Number) ? ((Number) creditLimitRaw).doubleValue() : null;
+        BigDecimal creditLimit = JSONUtils.getValue(jsonObject, "creditlimit");
         if (creditLimit == null) return Response.status(400).entity("no creditlimit").build();
 
-        Object aprRaw = JSONUtils.getValue(jsonObject, "creditlimit");
-        Double apr = (aprRaw instanceof Number) ? ((Number) aprRaw).doubleValue() : null;
+        BigDecimal apr = JSONUtils.getValue(jsonObject, "creditlimit");
         if (apr == null) return Response.status(400).entity("no creditlimit").build();
 
         Random rand = new Random(cardNum);
@@ -82,10 +80,12 @@ public class CardResources {
     }
 
 
+
+
     @GET
     @Path("/{number}")
-    public Response getCardByNum(@PathParam("number") String id) throws SQLException {
-        Map<String, Object> user = DBUtils.getItemInDB("cards", CARD_COL, "cardnum", id);
+    public Response getCardByNum(@PathParam("number") Long number) throws SQLException {
+        Map<String, Object> user = DBUtils.getItemInDB("cards", CARD_COL, "cardnum", number);
         if (user == null) {
             return Response.status(404).entity("card num not found").build();
         }
@@ -94,11 +94,10 @@ public class CardResources {
     }
 
 
-
     @DELETE
-    @Path("/cardnum/{id}")
-    public Response deleteCardByNum(@PathParam("id") String id) throws SQLException {
-        Map<String, Object> user = DBUtils.getItemInDB("cards", CARD_COL, "cardnum", id);
+    @Path("/{number}")
+    public Response deleteCardByNum(@PathParam("number") Long number) throws SQLException {
+        Map<String, Object> user = DBUtils.getItemInDB("cards", CARD_COL, "cardnum", number);
         if (user == null) {
             return Response.status(404).entity("id not found").build();
         }
@@ -108,17 +107,17 @@ public class CardResources {
                     WHERE cardnum = ?
                 """;
 
-        List<Object> idList = List.of(Long.parseLong(id));
+        List<Object> idList = List.of(number);
         DBUtils.runSQL(post, idList);
         return Response.status(200).entity("success").type(MediaType.APPLICATION_JSON).build();
     }
 
     @PATCH
-    @Path("/cardnum/{id}")
-    public Response updateByNum(@PathParam("id") Long id, String body){
+    @Path("/{number}")
+    public Response updateByNum(@PathParam("number") Long number, String body){
         Map<String, Object> map = JSONUtils.jsonToMap(body);
         for(Map.Entry<String, Object> entry : map.entrySet()){
-            List<Object> input = List.of(entry.getValue(), id);
+            List<Object> input = List.of(entry.getValue(), number);
             String sql = String.format("""
                     UPDATE cards
                     SET %s = ?
