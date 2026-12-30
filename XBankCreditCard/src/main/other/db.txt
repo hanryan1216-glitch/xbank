@@ -66,6 +66,7 @@ VALUES
 
 
 
+
 DROP TABLE cards;
 
 CREATE TABLE cards(
@@ -80,3 +81,32 @@ CREATE TABLE cards(
     status NOT NULL,
     balance BIGINT NOT NULL DEFAULT 0
 )
+
+CREATE TABLE transactions(
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    status BOOLEAN,
+    cardNum BIGINT NOT NULL REFERENCES cards(cardNum),
+    time TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    type TEXT,
+    amount BIGINT
+)
+
+
+
+
+SPEND
+
+{
+    "cardnum": 123456789,
+    "type": "SPEND",
+    "amount": 150.75
+}
+
+PAY
+
+{
+    "cardnum": 123456789,
+    "type": "PAY",
+    "amount": 100.00
+}
+
