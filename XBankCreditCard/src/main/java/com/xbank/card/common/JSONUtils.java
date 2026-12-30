@@ -4,6 +4,9 @@ import jakarta.json.JsonObject;
 import jakarta.json.bind.Jsonb;
 import jakarta.json.bind.JsonbBuilder;
 
+import java.util.Map;
+
+//convert object to json
 public class JSONUtils {
     public static String getJsonString(Object user) {
         try (Jsonb jsonb = JsonbBuilder.create()) {
@@ -13,6 +16,7 @@ public class JSONUtils {
         }
     }
 
+    //get the "name" from the jsonobject
     public static String getStringValue(JsonObject jsonObject, String name) {
         boolean hasKey = jsonObject.containsKey(name);
 
@@ -29,5 +33,14 @@ public class JSONUtils {
         }
 
         return val;
+    }
+
+    public static Map<String, Object> jsonToMap(String json) {
+        try (Jsonb jsonb = JsonbBuilder.create()) {
+            return jsonb.fromJson(json, Map.class);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
     }
 }

@@ -40,3 +40,10 @@ VALUES
 }
 
 ]
+
+{
+  "cardnum": "4111111111111111",
+  "ownername": "John Smith",
+  "creditlimit": "5000.00",
+  "apr": "19.99"
+}

@@ -77,12 +77,12 @@ public class DBUtils {
         }
     }
 
-    public static Map<String, Object> getItemInDB(String name, String db, List<String> USER_COLS) {
+    public static Map<String, Object> getItemInDB(String db,List<String> USER_COLS, String colName, String name) {
 
         String get = String.format("""
                 SELECT * FROM %s
-                WHERE name = '%s'
-                """, db, name);
+                WHERE %s = '%s'
+                """, db, colName, name);
 
         List<Map<String, Object>> users = query(get, USER_COLS);
         if (users.isEmpty()) {
@@ -91,7 +91,7 @@ public class DBUtils {
         return users.getFirst();
     }
 
-    public static void runSQL(String post, List<String> insertVal) {
+    public static void runSQL(String post, List<Object> insertVal) {
         Connection con = null;
         PreparedStatement stmt = null;
         try {
@@ -100,8 +100,8 @@ public class DBUtils {
             con = DriverManager.getConnection(Constants.JDBC_URL, Constants.JDBC_USER, Constants.JDBC_PASS);
             stmt = con.prepareStatement(post);
 
-            for(int i = 0; i < insertVal.size(); ++i){
-                stmt.setString(i, insertVal.get(i));
+            for(int i = 1; i <= insertVal.size(); ++i){
+                stmt.setObject(i, insertVal.get(i - 1));
             }
 
             stmt.executeUpdate();

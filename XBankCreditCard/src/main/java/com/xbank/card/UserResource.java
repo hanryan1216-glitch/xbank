@@ -49,18 +49,21 @@ public class UserResource {
         if (lastName == null) return Response.status(400).entity("no name").build();
 
         String email = JSONUtils.getStringValue(jsonObject, "email");
+        if(email == null) email = "";
         String address = JSONUtils.getStringValue(jsonObject, "address");
+        if(address == null) address = "";
 
-        Map<String, Object> userObj = DBUtils.getItemInDB(username, "users", USER_COLS);
+        Map<String, Object> userObj = DBUtils.getItemInDB("users", USER_COLS, "name", "users");
         if (userObj != null) {
             return Response.status(400).entity("user exist").build();
         }
+
         String post = """
                 INSERT INTO users(name, first_name, last_name, email, address)
                 VALUES
                 (?, ?, ?, ?, ?)
                 """;
-        List<String> insertVal = List.of(username, firstName, lastName, email, address);
+        List<Object> insertVal = List.of(username, firstName, lastName, email, address);
 
         DBUtils.runSQL(post, insertVal);
 
@@ -71,7 +74,7 @@ public class UserResource {
     @GET
     @Path("/{id}")
     public Response getUser(@PathParam("id") String id) throws SQLException {
-        Map<String, Object> user = DBUtils.getItemInDB(id, "users", USER_COLS);
+        Map<String, Object> user = DBUtils.getItemInDB("users", USER_COLS, "name", id);
         if (user == null) {
             return Response.status(404).entity("user not found").build();
         }
@@ -83,7 +86,7 @@ public class UserResource {
     @DELETE
     @Path("/{id}")
     public Response deleteUser(@PathParam("id") String id) throws SQLException {
-        Map<String, Object> user = DBUtils.getItemInDB(id, "users", USER_COLS);
+        Map<String, Object> user = DBUtils.getItemInDB("users", USER_COLS, "name", id);
         if (user == null) {
             return Response.status(404).entity("user not found").build();
         }
@@ -93,38 +96,8 @@ public class UserResource {
                     WHERE name = ?
                 """;
 
-        Connection con = null;
-        PreparedStatement stmt = null;
-        try {
-            Class.forName("org.postgresql.Driver");
-
-            con = DriverManager.getConnection(Constants.JDBC_URL, Constants.JDBC_USER, Constants.JDBC_PASS);
-            stmt = con.prepareStatement(post);
-
-            stmt.setString(1, id);
-            stmt.executeUpdate();
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        } catch (ClassNotFoundException e) {
-            throw new RuntimeException(e);
-        } finally {
-            if (stmt != null) {
-                try {
-                    stmt.close();
-                } catch (SQLException e) {
-                    e.printStackTrace();
-                }
-
-            }
-
-            if (con != null) {
-                try {
-                    con.close();
-                } catch (SQLException e) {
-                    e.printStackTrace();
-                }
-            }
-        }
+        List<Object> idList = List.of(id);
+        DBUtils.runSQL(post, idList);
         return Response.status(200).entity("success").type(MediaType.APPLICATION_JSON).build();
     }
 
