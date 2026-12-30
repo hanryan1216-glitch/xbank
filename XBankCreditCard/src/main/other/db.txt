@@ -9,3 +9,63 @@ CREATE TABLE users(
 INSERT INTO users(name, first_name, last_name, email, address)
 VALUES
 ('ryanhan', 'Rui', 'Han', 'im.ryanhan@gmail.com', '20 OShea Cres');
+
+
+
+
+
+
+[{
+  "name" : "ryanhan",
+  "first_name" : "Rui",
+  "last_name" :  "Han",
+  "email" : "im.ryanhan@gmail.com",
+  "home_address" : "20 OShea Cres"
+}
+
+,{
+  "name" : "qiuming",
+  "first_name" : "qiu",
+  "last_name" :  "ming",
+  "email" : "hanqiuming@gmail.com",
+  "home_address" : "20 OSheaCres"
+}
+
+,{
+  "name" : "abc",
+  "first_name" : "abc",
+  "last_name" :  "Zhou",
+  "email" : "im.mayzhou@gmail.com",
+  "home_address" : "null"
+}
+
+]
+
+{
+  "cardnum": "4111111111111111",
+  "ownername": "John Smith",
+  "creditlimit": "5000.00",
+  "apr": "19.99"
+}
+
+
+
+
+DROP TABLE cards;
+DROP TYPE status;
+
+CREATE TYPE status AS ENUM('valid', 'frozen', 'stolen');
+
+CREATE TABLE cards(
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    cardNum BIGINT UNIQUE NOT NULL,
+    ownerName varchar(100) REFERENCES users(name),
+    cvv INTEGER NOT NULL CHECK ((cvv > 99) AND (cvv < 1000)),
+    expireDate TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL'10 years'),
+    creditLimit DOUBLE PRECISION NOT NULL,
+    APR DOUBLE PRECISION NOT NULL,
+    statementDate TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL'1 month'),
+    gracePeriod INTEGER NOT NULL DEFAULT 30,
+    status status NOT NULL DEFAULT 'valid',
+    balance BIGINT NOT NULL DEFAULT 0
+)
