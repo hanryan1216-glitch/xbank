@@ -3,89 +3,59 @@ package com.xbank.card;
 import com.xbank.card.common.DBUtils;
 import com.xbank.card.common.JSONUtils;
 import com.xbank.card.common.TABLE_COL;
-import jakarta.json.Json;
-import jakarta.json.JsonObject;
-import jakarta.json.JsonReader;
+import com.xbank.card.model.Card;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import java.io.StringReader;
-import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
 @Path("/cards")
+@Produces(MediaType.APPLICATION_JSON)
+
 public class CardResources {
 
     @GET
-    @Produces(MediaType.APPLICATION_JSON)
     public Response getAllCards() {
         String get = "SELECT * FROM cards";
-        List<Map<String, Object>> users = DBUtils.query(get, TABLE_COL.CARD_COL);
-        return Response.status(200).entity(JSONUtils.getJsonString(users)).build();
+        List<Map<String, Object>> records = DBUtils.query(get, TABLE_COL.CARD_COL);
+
+        List<Card> cards = new ArrayList<>();
+        for(Map<String, Object> record: records) {
+            cards.add(createCard(record));
+        }
+
+        return Response.status(200).entity(cards).build();
     }
 
     @POST
-    @Produces(MediaType.APPLICATION_JSON)
-    public Response createCard(String body) {
-        JsonReader reader = Json.createReader(new StringReader(body));
-        JsonObject jsonObject = reader.readObject();
+    public Response createCard(Card card) {
 
-        Long cardNum = JSONUtils.getValue(jsonObject, "cardnum");
-        if (cardNum == null) return Response.status(400).entity("no cardnum").build();
+        if(!checkAndSetDefaultValue(card))
+            return Response.status(400).entity("invalid request").build();
 
-        Map<String, Object> userObj = DBUtils.getItemInDB("cards", TABLE_COL.CARD_COL, "cardNum", cardNum);
-        if (userObj != null) return Response.status(400).entity("user exist").build();
+        Map<String, Object> record = DBUtils.getItemInDB("cards", TABLE_COL.CARD_COL, "cardNum", card.getCardNum());
+        if (record != null)
+            return Response.status(400).entity("card exist").build();
 
-        String ownerName = JSONUtils.getValue(jsonObject, "ownername");
-        if (ownerName == null) return Response.status(400).entity("no ownername").build();
-
-        Double creditLimit = JSONUtils.getValue(jsonObject, "creditlimit");
-        if (creditLimit == null) return Response.status(400).entity("no creditlimit").build();
-
-        Double apr = JSONUtils.getValue(jsonObject, "apr");
-        if (apr == null) return Response.status(400).entity("no apr").build();
-
-        Random rand = new Random(cardNum);
-        int cvv = 100 + rand.nextInt(900);
-
-        LocalDate expiredate = null;
-        String expiredateString = JSONUtils.getValue(jsonObject, "expiredate");
-        if(expiredateString == null) {
-            expiredate = LocalDate.now().plusYears(10);
-        } else {
-            expiredate = LocalDate.parse(expiredateString);
+        Map<String, Object> userRecord = DBUtils.getItemInDB("users", TABLE_COL.USER_COLS, "name", card.getOwnerName());
+        if (userRecord == null) {
+            return Response.status(404).entity("user not found").build();
         }
 
-
-        Integer statementdate = JSONUtils.getValue(jsonObject, "statementdate");
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd");
-        if (statementdate == null) statementdate = Integer.valueOf(LocalDate.now().format(formatter));
-
-        Long graceperriodLong = JSONUtils.getValue(jsonObject, "graceperiod");
-        if(graceperriodLong == null) graceperriodLong = 30L;
-        Integer graceperriod = graceperriodLong.intValue();
-
-        CardStatus cardStatus = CardStatus.ACTIVE;
-        String status = JSONUtils.getValue(jsonObject, "status");
-        if(status != null) cardStatus = CardStatus.valueOf(status);
-        Double balance = 0.0;
-
-
-
         String post = """
-                INSERT INTO cards("cardnum","ownername","cvv","expiredate","creditlimit","apr","statementdate","graceperiod","status","balance")
+                INSERT INTO cards("cardNum","ownerName","cvv","expireDate","creditLimit","APR","statementDate","gracePeriod","status","balance")
                 VALUES
                 (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
 
-
-        List<Object> insertVal = List.of(cardNum ,ownerName, cvv, expiredate, creditLimit, apr, statementdate, graceperriod, cardStatus.name(), balance);
+        System.out.println(card);
+        List<Object> insertVal = List.of(card.getCardNum() , card.getOwnerName(), card.getCvv(), card.getExpireDate(), card.getCreditLimit(), card.getAPR(), card.getStatementDate(), card.getGracePeriod(), card.getStatus().toString(), card.getBalance());
 
         try {
             DBUtils.runSQL(post, insertVal);
@@ -97,17 +67,16 @@ public class CardResources {
     }
 
 
-
-
     @GET
     @Path("/{number}")
-    public Response getCardByNum(@PathParam("number") Long number) throws SQLException {
-        Map<String, Object> user = DBUtils.getItemInDB("cards", TABLE_COL.CARD_COL, "cardnum", number);
-        if (user == null) {
+    public Response getCard(@PathParam("number") Long number) throws SQLException {
+        Map<String, Object> record = DBUtils.getItemInDB("cards", TABLE_COL.CARD_COL, "cardnum", number);
+        if (record == null) {
             return Response.status(404).entity("card num not found").build();
         }
 
-        return Response.status(200).entity(JSONUtils.getJsonString(user)).type(MediaType.APPLICATION_JSON).build();
+        Card card = createCard(record);
+        return Response.status(200).entity(card).build();
     }
 
 
@@ -126,24 +95,55 @@ public class CardResources {
 
         List<Object> idList = List.of(number);
         DBUtils.runSQL(post, idList);
-        return Response.status(200).entity("success").type(MediaType.APPLICATION_JSON).build();
+        return Response.status(200).entity("success").build();
     }
 
     @PATCH
     @Path("/{number}")
-    public Response updateByNum(@PathParam("number") Long number, String body){
-        Map<String, Object> map = JSONUtils.jsonToMap(body);
-        for(Map.Entry<String, Object> entry : map.entrySet()){
-            List<Object> input = List.of(entry.getValue(), number);
-            String sql = String.format("""
-                    UPDATE cards
-                    SET %s = ?
-                    WHERE cardnum = ?
-                    """, entry.getKey());
-            DBUtils.runSQL(sql, input);
-        }
-        return Response.status(200).entity("success").type(MediaType.APPLICATION_JSON).build();
+    public Response updateCard(@PathParam("number") Long number, Card card){
+
+        String post = """
+                UPDATE cards
+                SET "creditlimit", "status" = ?, ?
+                WHERE cardNum = ?
+                """;
+        List<Object> insertVal = List.of(card.getCreditLimit(), card.getStatus(), card);
+        DBUtils.runSQL(post, insertVal);
+
+        return Response.status(200).entity("success").build();
     }
 
+    private static boolean checkAndSetDefaultValue(Card card) {
+        if (card.getCardNum() == null) return false;
+        if (card.getOwnerName() == null) return false;
+        if (card.getCreditLimit() == null) return false;
+        if (card.getAPR() == null) return false;
+        if(card.getBalance() != null) return false;
+        if(card.getStatus() != null) return false;
+        if(card.getCvv() != null) return false;
+        if(card.getExpireDate() == null) card.setExpireDate(LocalDate.now().plusYears(5));
+        if(card.getStatementDate() == null) card.setStatementDate(5);
+        if(card.getGracePeriod() == null) card.setGracePeriod(20);
+        card.setBalance(0.0);
+        card.setStatus(CardStatus.ACTIVE);
+        Random rand = new Random(card.getCardNum());
+        card.setCvv(100 + rand.nextInt(900));
 
+        return true;
+    }
+
+    private static Card createCard(Map<String, Object> record) {
+        Card card = new Card();
+        card.setCardNum((Long) record.get("cardNum"));
+        card.setOwnerName((String) record.get("ownerName"));
+        card.setCvv((Integer) record.get("cvv"));
+        card.setExpireDate(LocalDate.parse(record.get("expireDate").toString()));
+        card.setCreditLimit((Double) record.get("creditLimit"));
+        card.setAPR((Double) record.get("APR"));
+        card.setStatementDate((Integer) record.get("statementDate"));
+        card.setGracePeriod((Integer) record.get("gracePeriod"));
+        card.setStatus(CardStatus.valueOf((String) record.get("status")));
+        card.setBalance((Double) record.get("balance"));
+        return card;
+    }
 }

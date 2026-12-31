@@ -1,87 +1,72 @@
 package com.xbank.card;
 
+import com.google.common.base.Strings;
 import com.xbank.card.common.DBUtils;
-import com.xbank.card.common.JSONUtils;
 import com.xbank.card.common.TABLE_COL;
-import jakarta.json.Json;
-import jakarta.json.JsonObject;
-import jakarta.json.JsonReader;
+import com.xbank.card.model.User;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import java.io.StringReader;
-import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 
 @Path("/users")
+@Produces(MediaType.APPLICATION_JSON)
 public class UserResource {
 
     @GET
-    @Produces(MediaType.APPLICATION_JSON)
     public static Response getAllUsers() {
         String get = "SELECT * FROM users";
+        List<Map<String, Object>> records = DBUtils.query(get, TABLE_COL.USER_COLS);
 
-        List<Map<String, Object>> users = DBUtils.query(get, TABLE_COL.USER_COLS);
+        List<User> users = new ArrayList<>();
+        for(Map<String, Object> record: records) {
+            users.add(createUser(record));
+        }
 
-        return Response.status(200).entity(JSONUtils.getJsonString(users)).build();
+        return Response.status(200).entity(users).build();
     }
 
     @POST
-    @Produces(MediaType.APPLICATION_JSON)
-    public Response createUser(String body) {
-        JsonReader reader = Json.createReader(new StringReader(body));
-        JsonObject jsonObject = reader.readObject();
+    public Response createUser(User user) {
+        if(!checkAndSetDefaultValue(user))
+            return Response.status(400).entity("invalid req").build();
 
-        String username = JSONUtils.getValue(jsonObject, "name");
-        if (username == null) return Response.status(400).entity("no name").build();
-
-        String firstName = JSONUtils.getValue(jsonObject, "first_name");
-        if (firstName == null) return Response.status(400).entity("no name").build();
-
-        String lastName = JSONUtils.getValue(jsonObject, "last_name");
-        if (lastName == null) return Response.status(400).entity("no name").build();
-
-        String email = JSONUtils.getValue(jsonObject, "email");
-        if(email == null) email = "";
-        String address = JSONUtils.getValue(jsonObject, "address");
-        if(address == null) address = "";
-
-        Map<String, Object> userObj = DBUtils.getItemInDB("users", TABLE_COL.USER_COLS, "name", "users");
+        Map<String, Object> userObj = DBUtils.getItemInDB("users", TABLE_COL.USER_COLS, "name", user.getName());
         if (userObj != null) {
             return Response.status(400).entity("user exist").build();
         }
 
         String post = """
-                INSERT INTO users(name, first_name, last_name, email, address)
+                INSERT INTO users("name", "firstName", "lastName", "email", "address")
                 VALUES
                 (?, ?, ?, ?, ?)
                 """;
-        List<Object> insertVal = List.of(username, firstName, lastName, email, address);
-
+        List<Object> insertVal = List.of(user.getName(), user.getFirstName(), user.getLastName(), user.getEmail(), user.getAddress());
         DBUtils.runSQL(post, insertVal);
 
         return Response.status(201).entity("SUCESSFUL").build();
     }
 
-
     @GET
     @Path("/{id}")
-    public Response getUser(@PathParam("id") String id) throws SQLException {
-        Map<String, Object> user = DBUtils.getItemInDB("users", TABLE_COL.USER_COLS, "name", id);
-        if (user == null) {
+    public Response getUser(@PathParam("id") String id) {
+        Map<String, Object> record = DBUtils.getItemInDB("users", TABLE_COL.USER_COLS, "name", id);
+        if (record == null) {
             return Response.status(404).entity("user not found").build();
         }
 
-        return Response.status(200).entity(JSONUtils.getJsonString(user)).type(MediaType.APPLICATION_JSON).build();
+        User user = createUser(record);
+        return Response.status(200).entity(user).build();
     }
 
 
     @DELETE
     @Path("/{id}")
-    public Response deleteUser(@PathParam("id") String id) throws SQLException {
+    public Response deleteUser(@PathParam("id") String id) {
         Map<String, Object> user = DBUtils.getItemInDB("users", TABLE_COL.USER_COLS, "name", id);
         if (user == null) {
             return Response.status(404).entity("user not found").build();
@@ -89,13 +74,33 @@ public class UserResource {
 
         String post = """
                 DELETE FROM users
-                    WHERE name = ?
+                    \"WHERE\" name = ?
                 """;
 
         List<Object> idList = List.of(id);
         DBUtils.runSQL(post, idList);
-        return Response.status(200).entity("success").type(MediaType.APPLICATION_JSON).build();
+        return Response.status(200).entity("success").build();
     }
 
+    private boolean checkAndSetDefaultValue(User user) {
+        if (Strings.isNullOrEmpty(user.getName())) return false;
+        if (Strings.isNullOrEmpty(user.getFirstName())) return false;
+        if (Strings.isNullOrEmpty(user.getLastName())) return false;
+
+        if(user.getEmail() == null) user.setEmail("");
+        if(user.getAddress() == null) user.setAddress("");
+
+        return true;
+    }
+
+    private static User createUser(Map<String, Object> record) {
+        User user = new User();
+        user.setName((String) record.get("name"));
+        user.setAddress((String) record.get("address"));
+        user.setEmail((String) record.get("email"));
+        user.setFirstName((String) record.get("firstName"));
+        user.setLastName((String) record.get("lastName"));
+        return user;
+    }
 
 }

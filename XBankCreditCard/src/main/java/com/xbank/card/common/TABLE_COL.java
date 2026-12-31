@@ -10,15 +10,15 @@ public class TABLE_COL {
             "type",
             "amount");
     public static final List<String> CARD_COL = List.of(
-            "cardnum",
-            "ownername",
+            "cardNum",
+            "ownerName",
             "cvv",
-            "expiredate",
-            "creditlimit",
-            "apr",
-            "statementdate",
-            "graceperiod",
+            "expireDate",
+            "creditLimit",
+            "APR",
+            "statementDate",
+            "gracePeriod",
             "status",
             "balance");
-    public static final List<String> USER_COLS = List.of("name", "first_name", "last_name", "email", "address");
+    public static final List<String> USER_COLS = List.of("name", "firstName", "lastName", "email", "address");
 }

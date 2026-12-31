@@ -95,10 +95,8 @@ public class DBUtils {
 
         String get = String.format("""
                 SELECT * FROM %s
-                WHERE %s = ?
+                WHERE \"%s\" = ?
                 """, db, colName);
-
-
 
             Connection con = null;
             PreparedStatement stmt = null;
