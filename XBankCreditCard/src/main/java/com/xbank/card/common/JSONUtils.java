@@ -43,7 +43,7 @@ public class JSONUtils {
                 if (num.isIntegral()) {
                     retval = num.longValue();
                 } else {
-                    retval = num.bigDecimalValue();
+                    retval = num.doubleValue();
                 }
                 break;
             case STRING:

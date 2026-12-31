@@ -143,6 +143,9 @@ public class DBUtils {
 
     }
 
+    public static void runSQL(String post) {
+        runSQL(post, List.of());
+    }
 
 
 
