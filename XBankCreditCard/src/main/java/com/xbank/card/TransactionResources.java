@@ -11,9 +11,6 @@ import jakarta.ws.rs.core.Response;
 import java.util.List;
 import java.util.Map;
 
-import static com.xbank.card.Type.PAY;
-import static com.xbank.card.Type.SPEND;
-
 @Path("/trans")
 @Produces(MediaType.APPLICATION_JSON)
 public class TransactionResources {
@@ -28,11 +25,9 @@ public class TransactionResources {
     @POST
     public Response updateByNum(Transaction transaction) {
 
-
-        if(!checkAndSetDefaultValue(transaction)) return Response.status(400).entity("invalid").build();
-       Type method = Type.valueOf(transaction.getType());
+        if (!checkAndSetDefaultValue(transaction)) return Response.status(400).entity("invalid").build();
+        Type method = Type.valueOf(transaction.getType());
         transaction.setStatus(true);
-
 
         List<Object> input = List.of(transaction.getAmount(), transaction.getCardNum(), transaction.getStatus(), transaction.getCardNum(),
                 transaction.getStatus(), transaction.getAmount());
@@ -46,43 +41,42 @@ public class TransactionResources {
                 double balance = (double) card.get("balance");
 //date, cactive stolen frozen
 
-                if((balance + transaction.getAmount()) > creditLimit){
+                if ((balance + transaction.getAmount()) > creditLimit) {
                     return Response.status(400).entity("exceed credit limit").build();
                 }
 
-                    sqlCards = """
-                    BEGIN;
-                    UPDATE cards
-                    SET "balance" = "balance" + ?
-                    WHERE "cardNum" = ?;
-                
-                    INSERT INTO transactions("status",  "cardNum", "type", "amount")
-                    VALUES
-                    (?, ?, ?, ?);
-                    COMMIT;
-                """;
+                sqlCards = """
+                            BEGIN;
+                            UPDATE cards
+                            SET "balance" = "balance" + ?
+                            WHERE "cardNum" = ?;
+                        
+                            INSERT INTO transactions("status",  "cardNum", "type", "amount")
+                            VALUES
+                            (?, ?, ?, ?);
+                            COMMIT;
+                        """;
 
             }
             case PAY -> {
                 sqlCards = """
-                    BEGIN;
-                    UPDATE cards
-                    SET "balance" = "balance" - ?
-                    WHERE "cardNum" = ?;
-                
-                    INSERT INTO transactions("status",  "cardNum", "type", "amount")
-                    VALUES
-                    (?, ?, ?, ?);
-                    COMMIT;
-                """;
+                            BEGIN;
+                            UPDATE cards
+                            SET "balance" = "balance" - ?
+                            WHERE "cardNum" = ?;
+                        
+                            INSERT INTO transactions("status",  "cardNum", "type", "amount")
+                            VALUES
+                            (?, ?, ?, ?);
+                            COMMIT;
+                        """;
             }
             default -> throw new IllegalStateException("Unexpected value: " + method);
         }
 
         try {
             DBUtils.runSQL(sqlCards, input);
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             return Response.status(400).entity("double check").build();
         }
         return Response.status(200).entity("success").type(MediaType.APPLICATION_JSON).build();
@@ -94,6 +88,4 @@ public class TransactionResources {
         if (transaction.getAmount() == null) return false;
         return true;
     }
-
-
 }
