@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<project version="4">
-  <component name="DataSourcePerFileMappings">
-    <file url="file://$PROJECT_DIR$/src/main/java/com/xbank/card/common/CreateTB.sql" value="73aa7cbe-5da6-4ddb-8bef-d92d87fdcab4" />
-    <file url="file://$PROJECT_DIR$/src/main/java/com/xbank/card/common/DestroyTB.sql" value="73aa7cbe-5da6-4ddb-8bef-d92d87fdcab4" />
-  </component>
-</project>
