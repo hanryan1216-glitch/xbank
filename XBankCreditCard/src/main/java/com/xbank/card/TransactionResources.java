@@ -2,6 +2,7 @@ package com.xbank.card;
 
 import com.xbank.card.common.DBUtils;
 import com.xbank.card.common.JSONUtils;
+import com.xbank.card.common.TABLE_COL;
 import jakarta.json.Json;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonReader;
@@ -9,53 +10,55 @@ import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import javax.swing.text.StyledEditorKit;
 import java.io.StringReader;
 import java.util.List;
 import java.util.Map;
 
-@Path("/transactions")
+@Path("/trans")
 public class TransactionResources {
-    private static final List<String> TRANSACTION_COL = List.of(
-            "status",
-            "cardNum",
-            "time",
-            "type",
-            "amount");
 
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     public Response getAllTransactions() {
         String get = "SELECT * FROM transactions";
-        List<Map<String, Object>> transcations = DBUtils.query(get, TRANSACTION_COL);
+        List<Map<String, Object>> transcations = DBUtils.query(get, TABLE_COL.TRANSACTION_COL);
         return Response.status(200).entity(JSONUtils.getJsonString(transcations)).build();
     }
 
     @POST
-    @Path("/{number}")
-    public Response updateByNum(@PathParam("number") Long number, String body) {
+    public Response updateByNum(String body) {
         JsonReader reader = Json.createReader(new StringReader(body));
         JsonObject jsonObject = reader.readObject();
 
         Long cardNum = JSONUtils.getValue(jsonObject, "cardnum");
         if (cardNum == null) return Response.status(400).entity("no cardnum").build();
 
-        if (!cardNum.equals(number)) return Response.status(400).entity("cardnum mismatch").build();
-
         String type = JSONUtils.getValue(jsonObject, "type");
         if (type == null) return Response.status(400).entity("no type").build();
         Type method = Type.valueOf(type);
 
-        Number amount = JSONUtils.getValue(jsonObject, "amount");
+        Double amount = JSONUtils.getValue(jsonObject, "amount");
         if (amount == null) return Response.status(400).entity("no amount").build();
+
+
 
         Boolean status = true;
 
-        List<Object> input = List.of(amount, number, status, cardNum, method.name(), amount);
+        List<Object> input = List.of(amount, cardNum, status, cardNum, method.name(), amount);
         String sqlCards;
+
         switch (method) {
             case SPEND -> {
-                 sqlCards = """
+
+                double creditLimit = (double) DBUtils.getItemInDB("cards", TABLE_COL.CARD_COL, "cardnum", cardNum).get("creditlimit");
+                double balance = (double) DBUtils.getItemInDB("cards", TABLE_COL.CARD_COL, "cardnum", cardNum).get("balance");
+//date, cactive stolen frozen
+
+                if((balance + amount) > creditLimit){
+                    return Response.status(400).entity("exceed credit limit").build();
+                }
+
+                    sqlCards = """
                     BEGIN;
                     UPDATE cards
                     SET balance = balance + ?

@@ -1,8 +1,8 @@
 package com.xbank.card;
 
-import com.xbank.card.common.Constants;
 import com.xbank.card.common.DBUtils;
 import com.xbank.card.common.JSONUtils;
+import com.xbank.card.common.TABLE_COL;
 import jakarta.json.Json;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonReader;
@@ -11,9 +11,6 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.io.StringReader;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
@@ -21,14 +18,13 @@ import java.util.Map;
 
 @Path("/users")
 public class UserResource {
-    private static final List<String> USER_COLS = List.of("name", "first_name", "last_name", "email", "address");
 
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     public static Response getAllUsers() {
         String get = "SELECT * FROM users";
 
-        List<Map<String, Object>> users = DBUtils.query(get, USER_COLS);
+        List<Map<String, Object>> users = DBUtils.query(get, TABLE_COL.USER_COLS);
 
         return Response.status(200).entity(JSONUtils.getJsonString(users)).build();
     }
@@ -53,7 +49,7 @@ public class UserResource {
         String address = JSONUtils.getValue(jsonObject, "address");
         if(address == null) address = "";
 
-        Map<String, Object> userObj = DBUtils.getItemInDB("users", USER_COLS, "name", "users");
+        Map<String, Object> userObj = DBUtils.getItemInDB("users", TABLE_COL.USER_COLS, "name", "users");
         if (userObj != null) {
             return Response.status(400).entity("user exist").build();
         }
@@ -74,7 +70,7 @@ public class UserResource {
     @GET
     @Path("/{id}")
     public Response getUser(@PathParam("id") String id) throws SQLException {
-        Map<String, Object> user = DBUtils.getItemInDB("users", USER_COLS, "name", id);
+        Map<String, Object> user = DBUtils.getItemInDB("users", TABLE_COL.USER_COLS, "name", id);
         if (user == null) {
             return Response.status(404).entity("user not found").build();
         }
@@ -86,7 +82,7 @@ public class UserResource {
     @DELETE
     @Path("/{id}")
     public Response deleteUser(@PathParam("id") String id) throws SQLException {
-        Map<String, Object> user = DBUtils.getItemInDB("users", USER_COLS, "name", id);
+        Map<String, Object> user = DBUtils.getItemInDB("users", TABLE_COL.USER_COLS, "name", id);
         if (user == null) {
             return Response.status(404).entity("user not found").build();
         }
