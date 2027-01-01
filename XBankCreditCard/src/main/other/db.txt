@@ -13,14 +13,12 @@ VALUES
 
 
 
-
-
-[{
-  "name" : "ryanhan",
-  "first_name" : "Rui",
-  "last_name" :  "Han",
-  "email" : "im.ryanhan@gmail.com",
-  "home_address" : "20 OShea Cres"
+{
+   "name" : "ryanhan",
+   "firstName" : "Rui",
+   "lastName" :  "Han",
+   "email" : "im.ryanhan@gmail.com",
+   "address" : "20 OShea Cres"
 }
 
 ,{
