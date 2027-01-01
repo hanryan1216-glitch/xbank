@@ -7,6 +7,8 @@ import com.xbank.card.model.User;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +18,7 @@ import java.util.Map;
 @Path("/users")
 @Produces(MediaType.APPLICATION_JSON)
 public class UserResource {
+    protected static final Logger logger = LogManager.getLogger();
 
     @GET
     public static Response getAllUsers() {
@@ -37,6 +40,7 @@ public class UserResource {
 
         Map<String, Object> userObj = DBUtils.getItemInDB("users", DBConstants.USER_COL, "name", user.getName());
         if (userObj != null) {
+            logger.warn("User {} already exist", user.getName());
             return Response.status(400).entity("user exist").build();
         }
 
