@@ -1,9 +1,10 @@
-package com.xbank.card;
+package com.xbank.card.http;
 
+import com.xbank.card.common.Constants;
 import com.xbank.card.common.DBUtils;
-import com.xbank.card.common.JSONUtils;
-import com.xbank.card.common.TABLE_COL;
+import com.xbank.card.common.DBConstants;
 import com.xbank.card.model.Card;
+import com.xbank.card.model.CardStatus;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -17,16 +18,15 @@ import java.util.Random;
 
 @Path("/cards")
 @Produces(MediaType.APPLICATION_JSON)
-
 public class CardResources {
 
     @GET
     public Response getAllCards() {
         String get = "SELECT * FROM cards";
-        List<Map<String, Object>> records = DBUtils.query(get, TABLE_COL.CARD_COL);
+        List<Map<String, Object>> records = DBUtils.query(get, DBConstants.CARD_COL);
 
         List<Card> cards = new ArrayList<>();
-        for(Map<String, Object> record: records) {
+        for (Map<String, Object> record : records) {
             cards.add(createCard(record));
         }
 
@@ -35,15 +35,14 @@ public class CardResources {
 
     @POST
     public Response createCard(Card card) {
-
-        if(!checkAndSetDefaultValue(card))
+        if (!checkAndSetDefaultValue(card))
             return Response.status(400).entity("invalid request").build();
 
-        Map<String, Object> record = DBUtils.getItemInDB("cards", TABLE_COL.CARD_COL, "cardNum", card.getCardNum());
+        Map<String, Object> record = DBUtils.getItemInDB(DBConstants.TABLE_CARDS, DBConstants.CARD_COL, "cardNum", card.getCardNum());
         if (record != null)
             return Response.status(400).entity("card exist").build();
 
-        Map<String, Object> userRecord = DBUtils.getItemInDB("users", TABLE_COL.USER_COLS, "name", card.getOwnerName());
+        Map<String, Object> userRecord = DBUtils.getItemInDB(DBConstants.TABLE_USERS, DBConstants.USER_COL, "name", card.getOwnerName());
         if (userRecord == null) {
             return Response.status(404).entity("user not found").build();
         }
@@ -55,7 +54,7 @@ public class CardResources {
                 """;
 
         System.out.println(card);
-        List<Object> insertVal = List.of(card.getCardNum() , card.getOwnerName(), card.getCvv(), card.getExpireDate(), card.getCreditLimit(), card.getAPR(), card.getStatementDate(), card.getGracePeriod(), card.getStatus().toString(), card.getBalance());
+        List<Object> insertVal = List.of(card.getCardNum(), card.getOwnerName(), card.getCvv(), card.getExpireDate(), card.getCreditLimit(), card.getAPR(), card.getStatementDate(), card.getGracePeriod(), card.getStatus().toString(), card.getBalance());
 
         try {
             DBUtils.runSQL(post, insertVal);
@@ -70,7 +69,7 @@ public class CardResources {
     @GET
     @Path("/{number}")
     public Response getCard(@PathParam("number") Long number) throws SQLException {
-        Map<String, Object> record = DBUtils.getItemInDB("cards", TABLE_COL.CARD_COL, "cardnum", number);
+        Map<String, Object> record = DBUtils.getItemInDB("cards", DBConstants.CARD_COL, "cardnum", number);
         if (record == null) {
             return Response.status(404).entity("card num not found").build();
         }
@@ -83,14 +82,14 @@ public class CardResources {
     @DELETE
     @Path("/{number}")
     public Response deleteCardByNum(@PathParam("number") Long number) throws SQLException {
-        Map<String, Object> user = DBUtils.getItemInDB("cards", TABLE_COL.CARD_COL, "cardnum", number);
+        Map<String, Object> user = DBUtils.getItemInDB("cards", DBConstants.CARD_COL, "cardnum", number);
         if (user == null) {
             return Response.status(404).entity("id not found").build();
         }
 
         String post = """
                 DELETE FROM cards
-                    WHERE cardnum = ?
+                    WHERE "cardNum" = ?
                 """;
 
         List<Object> idList = List.of(number);
@@ -100,14 +99,18 @@ public class CardResources {
 
     @PATCH
     @Path("/{number}")
-    public Response updateCard(@PathParam("number") Long number, Card card){
+    public Response updateCard(@PathParam("number") Long number, Card card) {
+        Map<String, Object> user = DBUtils.getItemInDB("cards", DBConstants.CARD_COL, "cardnum", number);
+        if (user == null) {
+            return Response.status(404).entity("id not found").build();
+        }
 
         String post = """
                 UPDATE cards
-                SET "creditlimit", "status" = ?, ?
-                WHERE cardNum = ?
+                SET "creditLimit", "status" = ?, ?
+                WHERE "cardNum" = ?
                 """;
-        List<Object> insertVal = List.of(card.getCreditLimit(), card.getStatus(), card);
+        List<Object> insertVal = List.of(card.getCreditLimit(), card.getStatus(), number);
         DBUtils.runSQL(post, insertVal);
 
         return Response.status(200).entity("success").build();
@@ -118,12 +121,14 @@ public class CardResources {
         if (card.getOwnerName() == null) return false;
         if (card.getCreditLimit() == null) return false;
         if (card.getAPR() == null) return false;
-        if(card.getBalance() != null) return false;
-        if(card.getStatus() != null) return false;
-        if(card.getCvv() != null) return false;
-        if(card.getExpireDate() == null) card.setExpireDate(LocalDate.now().plusYears(5));
-        if(card.getStatementDate() == null) card.setStatementDate(5);
-        if(card.getGracePeriod() == null) card.setGracePeriod(20);
+        if (card.getBalance() != null) return false;
+        if (card.getStatus() != null) return false;
+        if (card.getCvv() != null) return false;
+
+        if (card.getExpireDate() == null) card.setExpireDate(LocalDate.now().plusYears(Constants.DEFAULT_EXPIRY_YEARS));
+        if (card.getStatementDate() == null) card.setStatementDate(Constants.DEFAULT_STATEMENT_DATE);
+        if (card.getGracePeriod() == null) card.setGracePeriod(Constants.DEFAULT_GRACE_PERIOD);
+
         card.setBalance(0.0);
         card.setStatus(CardStatus.ACTIVE);
         Random rand = new Random(card.getCardNum());

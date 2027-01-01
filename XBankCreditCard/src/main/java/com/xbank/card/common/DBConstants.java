@@ -2,8 +2,15 @@ package com.xbank.card.common;
 
 import java.util.List;
 
-public class TABLE_COL {
+public class DBConstants {
+
+    public static final String TABLE_CARDS = "cards";
+    public static final String TABLE_TRANS = "transactions";
+    public static final String TABLE_USERS = "users";
+
+
     public static final List<String> TRANSACTION_COL = List.of(
+            "id",
             "status",
             "cardNum",
             "time",
@@ -20,5 +27,6 @@ public class TABLE_COL {
             "gracePeriod",
             "status",
             "balance");
-    public static final List<String> USER_COLS = List.of("name", "firstName", "lastName", "email", "address");
+    public static final List<String> USER_COL = List.of("name", "firstName", "lastName", "email", "address");
+
 }

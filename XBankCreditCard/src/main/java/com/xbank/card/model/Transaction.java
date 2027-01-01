@@ -4,7 +4,8 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 
-import java.time.OffsetDateTime;
+import java.time.Instant;
+
 
 @Getter
 @Setter
@@ -13,7 +14,7 @@ public class Transaction {
     private Integer id;
     private Boolean status;
     private Long cardNum;
-    private OffsetDateTime time;
+    private Instant time;
     private String type;
-    private Long amount;
+    private Double amount;
 }

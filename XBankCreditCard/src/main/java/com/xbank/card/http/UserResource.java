@@ -1,8 +1,8 @@
-package com.xbank.card;
+package com.xbank.card.http;
 
 import com.google.common.base.Strings;
 import com.xbank.card.common.DBUtils;
-import com.xbank.card.common.TABLE_COL;
+import com.xbank.card.common.DBConstants;
 import com.xbank.card.model.User;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
@@ -20,7 +20,7 @@ public class UserResource {
     @GET
     public static Response getAllUsers() {
         String get = "SELECT * FROM users";
-        List<Map<String, Object>> records = DBUtils.query(get, TABLE_COL.USER_COLS);
+        List<Map<String, Object>> records = DBUtils.query(get, DBConstants.USER_COL);
 
         List<User> users = new ArrayList<>();
         for(Map<String, Object> record: records) {
@@ -35,7 +35,7 @@ public class UserResource {
         if(!checkAndSetDefaultValue(user))
             return Response.status(400).entity("invalid req").build();
 
-        Map<String, Object> userObj = DBUtils.getItemInDB("users", TABLE_COL.USER_COLS, "name", user.getName());
+        Map<String, Object> userObj = DBUtils.getItemInDB("users", DBConstants.USER_COL, "name", user.getName());
         if (userObj != null) {
             return Response.status(400).entity("user exist").build();
         }
@@ -54,7 +54,7 @@ public class UserResource {
     @GET
     @Path("/{id}")
     public Response getUser(@PathParam("id") String id) {
-        Map<String, Object> record = DBUtils.getItemInDB("users", TABLE_COL.USER_COLS, "name", id);
+        Map<String, Object> record = DBUtils.getItemInDB("users", DBConstants.USER_COL, "name", id);
         if (record == null) {
             return Response.status(404).entity("user not found").build();
         }
@@ -67,7 +67,7 @@ public class UserResource {
     @DELETE
     @Path("/{id}")
     public Response deleteUser(@PathParam("id") String id) {
-        Map<String, Object> user = DBUtils.getItemInDB("users", TABLE_COL.USER_COLS, "name", id);
+        Map<String, Object> user = DBUtils.getItemInDB("users", DBConstants.USER_COL, "name", id);
         if (user == null) {
             return Response.status(404).entity("user not found").build();
         }
