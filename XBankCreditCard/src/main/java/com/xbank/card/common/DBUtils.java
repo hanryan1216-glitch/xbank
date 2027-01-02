@@ -1,5 +1,7 @@
 package com.xbank.card.common;
 
+import com.xbank.card.db.ConnectionManager;
+
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -7,30 +9,13 @@ import java.util.List;
 import java.util.Map;
 
 public class DBUtils {
-    public static List<Map<String, Object>> query(String querySQL, List<String> columns) {
-        String url = Constants.JDBC_URL;
-        String user = Constants.JDBC_USER;
-        String password = Constants.JDBC_PASS;
-
-        Connection con = null;
-        Statement stmt = null;
+    public static List<Map<String, Object>> query(Connection con, String querySQL, List<String> columns) {
         ResultSet rs = null;
-
         List<Map<String, Object>> result = new ArrayList<>();
 
-        try {
-            Class.forName("org.postgresql.Driver");
-
-            // 2. Establish Connection
-            con = DriverManager.getConnection(url, user, password);
-
-            // 3. Create Statement
-            stmt = con.createStatement();
-
-            // 4. Execute QueryO
+        try (Statement stmt = con.createStatement()){
             rs = stmt.executeQuery(querySQL);
 
-            // 5. Process Results
             while (rs.next()) {
                 Map<String, Object> record = new HashMap<>();
                 for (String column : columns) {
@@ -38,8 +23,6 @@ public class DBUtils {
                 }
                 result.add(record);
             }
-
-            // 6. Close resources
             return result;
 
         } catch (Exception e) {
@@ -53,43 +36,21 @@ public class DBUtils {
                     ex.printStackTrace();
                 }
             }
-
-            if (stmt != null) {
-                try {
-                    stmt.close();
-                } catch (SQLException ex) {
-                    ex.printStackTrace();
-                }
-            }
-
-
-            if (con != null) {
-                try {
-                    con.close();
-                } catch (SQLException ex) {
-                    ex.printStackTrace();
-                }
-            }
         }
     }
 
 
-    public static Map<String, Object> getItemInDB(String db, List<String> USER_COLS, String colName, Object name) {
+    public static Map<String, Object> getItemInDB(Connection con, String db, List<String> USER_COLS, String colName, Object name) {
 
         String get = String.format("""
                 SELECT * FROM %s
                 WHERE \"%s\" = ?
                 """, db, colName);
 
-        Connection con = null;
-        PreparedStatement stmt = null;
-        try {
-            Class.forName("org.postgresql.Driver");
-
-            con = DriverManager.getConnection(Constants.JDBC_URL, Constants.JDBC_USER, Constants.JDBC_PASS);
-            stmt = con.prepareStatement(get);
+        ResultSet rs = null;
+        try (PreparedStatement stmt = con.prepareStatement(get)){
             stmt.setObject(1, name);
-            ResultSet rs = stmt.executeQuery();
+            rs = stmt.executeQuery();
 
             if (!rs.next()) return null;
             Map<String, Object> map = new HashMap<>();
@@ -100,38 +61,21 @@ public class DBUtils {
             return map;
         } catch (SQLException e) {
             throw new RuntimeException(e);
-        } catch (ClassNotFoundException e) {
-            throw new RuntimeException(e);
         } finally {
-            if (stmt != null) {
+            if (rs != null) {
                 try {
-                    stmt.close();
+                    rs.close();
                 } catch (SQLException e) {
                     e.printStackTrace();
                 }
 
-            }
-
-            if (con != null) {
-                try {
-                    con.close();
-                } catch (SQLException e) {
-                    e.printStackTrace();
-                }
             }
         }
-
-
     }
 
-    public static void runSQL(String post, List<Object> insertVal) {
-        Connection con = null;
-        PreparedStatement stmt = null;
-        try {
-            Class.forName("org.postgresql.Driver");
+    public static void runSQL(Connection con, String post, List<Object> insertVal) {
 
-            con = DriverManager.getConnection(Constants.JDBC_URL, Constants.JDBC_USER, Constants.JDBC_PASS);
-            stmt = con.prepareStatement(post);
+        try (PreparedStatement stmt = con.prepareStatement(post)){
 
             for (int i = 1; i <= insertVal.size(); ++i) {
                 stmt.setObject(i, insertVal.get(i - 1));
@@ -140,25 +84,6 @@ public class DBUtils {
             stmt.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException(e);
-        } catch (ClassNotFoundException e) {
-            throw new RuntimeException(e);
-        } finally {
-            if (stmt != null) {
-                try {
-                    stmt.close();
-                } catch (SQLException e) {
-                    e.printStackTrace();
-                }
-
-            }
-
-            if (con != null) {
-                try {
-                    con.close();
-                } catch (SQLException e) {
-                    e.printStackTrace();
-                }
-            }
         }
     }
 }

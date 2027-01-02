@@ -3,6 +3,8 @@ package com.xbank.card.http;
 import com.xbank.card.common.Constants;
 import com.xbank.card.common.DBUtils;
 import com.xbank.card.common.DBConstants;
+import com.xbank.card.db.Connection;
+import com.xbank.card.db.ConnectionManager;
 import com.xbank.card.model.Card;
 import com.xbank.card.model.CardStatus;
 import jakarta.ws.rs.*;
@@ -22,98 +24,114 @@ public class CardResources {
 
     @GET
     public Response getAllCards() {
-        String get = "SELECT * FROM cards";
-        List<Map<String, Object>> records = DBUtils.query(get, DBConstants.CARD_COL);
+        try (com.xbank.card.db.Connection conn = ConnectionManager.create()) {
+            String get = "SELECT * FROM cards";
+            List<Map<String, Object>> records = DBUtils.query(conn.getRealConnection(), get, DBConstants.CARD_COL);
 
-        List<Card> cards = new ArrayList<>();
-        for (Map<String, Object> record : records) {
-            cards.add(createCard(record));
+            List<Card> cards = new ArrayList<>();
+            for (Map<String, Object> record : records) {
+                cards.add(createCard(record));
+            }
+
+            return Response.status(200).entity(cards).build();
         }
-
-        return Response.status(200).entity(cards).build();
     }
 
     @POST
     public Response createCard(Card card) {
-        if (!checkAndSetDefaultValue(card))
-            return Response.status(400).entity("invalid request").build();
+        try (Connection conn = ConnectionManager.create()) {
 
-        Map<String, Object> record = DBUtils.getItemInDB(DBConstants.TABLE_CARDS, DBConstants.CARD_COL, "cardNum", card.getCardNum());
-        if (record != null)
-            return Response.status(400).entity("card exist").build();
+            if (!checkAndSetDefaultValue(card))
+                return Response.status(400).entity("invalid request").build();
 
-        Map<String, Object> userRecord = DBUtils.getItemInDB(DBConstants.TABLE_USERS, DBConstants.USER_COL, "name", card.getOwnerName());
-        if (userRecord == null) {
-            return Response.status(404).entity("user not found").build();
+            Map<String, Object> record = DBUtils.getItemInDB(conn.getRealConnection(), DBConstants.TABLE_CARDS, DBConstants.CARD_COL, "cardNum", card.getCardNum());
+            if (record != null)
+                return Response.status(400).entity("card exist").build();
+
+            Map<String, Object> userRecord = DBUtils.getItemInDB(conn.getRealConnection(), DBConstants.TABLE_USERS, DBConstants.USER_COL, "name", card.getOwnerName());
+            if (userRecord == null) {
+                return Response.status(404).entity("user not found").build();
+            }
+
+            String post = """
+                    INSERT INTO cards("cardNum","ownerName","cvv","expireDate","creditLimit","APR","statementDate","gracePeriod","status","balance")
+                    VALUES
+                    (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """;
+
+            System.out.println(card);
+            List<Object> insertVal = List.of(card.getCardNum(), card.getOwnerName(), card.getCvv(), card.getExpireDate(), card.getCreditLimit(), card.getAPR(), card.getStatementDate(), card.getGracePeriod(), card.getStatus().toString(), card.getBalance());
+
+            try {
+                DBUtils.runSQL(conn.getRealConnection(), post, insertVal);
+            } catch (java.lang.RuntimeException e) {
+                e.printStackTrace();
+                return Response.status(404).entity("enter a valid user").build();
+            }
+            return Response.status(201).entity("SUCESSFUL").build();
         }
-
-        String post = """
-                INSERT INTO cards("cardNum","ownerName","cvv","expireDate","creditLimit","APR","statementDate","gracePeriod","status","balance")
-                VALUES
-                (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """;
-
-        System.out.println(card);
-        List<Object> insertVal = List.of(card.getCardNum(), card.getOwnerName(), card.getCvv(), card.getExpireDate(), card.getCreditLimit(), card.getAPR(), card.getStatementDate(), card.getGracePeriod(), card.getStatus().toString(), card.getBalance());
-
-        try {
-            DBUtils.runSQL(post, insertVal);
-        } catch (java.lang.RuntimeException e) {
-            e.printStackTrace();
-            return Response.status(404).entity("enter a valid user").build();
-        }
-        return Response.status(201).entity("SUCESSFUL").build();
     }
 
 
     @GET
     @Path("/{number}")
     public Response getCard(@PathParam("number") Long number) throws SQLException {
-        Map<String, Object> record = DBUtils.getItemInDB("cards", DBConstants.CARD_COL, "cardnum", number);
-        if (record == null) {
-            return Response.status(404).entity("card num not found").build();
-        }
 
-        Card card = createCard(record);
-        return Response.status(200).entity(card).build();
+        try (Connection conn = ConnectionManager.create()) {
+
+
+            Map<String, Object> record = DBUtils.getItemInDB(conn.getRealConnection(), "cards", DBConstants.CARD_COL, "cardnum", number);
+            if (record == null) {
+                return Response.status(404).entity("card num not found").build();
+            }
+
+            Card card = createCard(record);
+            return Response.status(200).entity(card).build();
+        }
     }
 
 
     @DELETE
     @Path("/{number}")
     public Response deleteCardByNum(@PathParam("number") Long number) throws SQLException {
-        Map<String, Object> user = DBUtils.getItemInDB("cards", DBConstants.CARD_COL, "cardnum", number);
-        if (user == null) {
-            return Response.status(404).entity("id not found").build();
+        try (Connection conn = ConnectionManager.create()) {
+
+            Map<String, Object> user = DBUtils.getItemInDB(conn.getRealConnection(), "cards", DBConstants.CARD_COL, "cardnum", number);
+            if (user == null) {
+                return Response.status(404).entity("id not found").build();
+            }
+
+            String post = """
+                    DELETE FROM cards
+                        WHERE "cardNum" = ?
+                    """;
+
+            List<Object> idList = List.of(number);
+            DBUtils.runSQL(conn.getRealConnection(), post, idList);
+            return Response.status(200).entity("success").build();
         }
-
-        String post = """
-                DELETE FROM cards
-                    WHERE "cardNum" = ?
-                """;
-
-        List<Object> idList = List.of(number);
-        DBUtils.runSQL(post, idList);
-        return Response.status(200).entity("success").build();
     }
 
     @PATCH
     @Path("/{number}")
     public Response updateCard(@PathParam("number") Long number, Card card) {
-        Map<String, Object> user = DBUtils.getItemInDB("cards", DBConstants.CARD_COL, "cardnum", number);
-        if (user == null) {
-            return Response.status(404).entity("id not found").build();
+        try (Connection conn = ConnectionManager.create()) {
+
+            Map<String, Object> user = DBUtils.getItemInDB(conn.getRealConnection(), "cards", DBConstants.CARD_COL, "cardnum", number);
+            if (user == null) {
+                return Response.status(404).entity("id not found").build();
+            }
+
+            String post = """
+                    UPDATE cards
+                    SET "creditLimit", "status" = ?, ?
+                    WHERE "cardNum" = ?
+                    """;
+            List<Object> insertVal = List.of(card.getCreditLimit(), card.getStatus(), number);
+            DBUtils.runSQL(conn.getRealConnection(), post, insertVal);
+
+            return Response.status(200).entity("success").build();
         }
-
-        String post = """
-                UPDATE cards
-                SET "creditLimit", "status" = ?, ?
-                WHERE "cardNum" = ?
-                """;
-        List<Object> insertVal = List.of(card.getCreditLimit(), card.getStatus(), number);
-        DBUtils.runSQL(post, insertVal);
-
-        return Response.status(200).entity("success").build();
     }
 
     private static boolean checkAndSetDefaultValue(Card card) {
