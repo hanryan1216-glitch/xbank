@@ -7,6 +7,8 @@ import com.xbank.card.model.TransactionType;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
@@ -16,6 +18,8 @@ import java.util.Map;
 @Path("/trans")
 @Produces(MediaType.APPLICATION_JSON)
 public class TransactionResources {
+    protected static final Logger logger = LogManager.getLogger();
+
     @GET
     public Response getTransactions() {
         String get = "SELECT * FROM transactions";
@@ -132,9 +136,6 @@ public class TransactionResources {
     private static Transaction createTransaction(Map<String, Object> record){
         Transaction trans = new Transaction();
         trans.setId((Integer) record.get("id"));
-        System.out.println(record);
-        System.out.println(record.get("id"));
-
 
         trans.setStatus((Boolean) record.get("status"));
         trans.setCardNum((Long) record.get("cardNum"));
